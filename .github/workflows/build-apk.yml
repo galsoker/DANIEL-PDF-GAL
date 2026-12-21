@@ -19,12 +19,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build from ZIP
+      - name: Build from ZIP (+ overrides)
         run: |
-          Z=$(find . -name "Daniel-PDF-Gal.zip" -not -path "./.git/*" | head -1)
+          Z=$(find . -maxdepth 1 -name "Daniel-PDF-Gal.zip" | head -1)
           if [ -z "$Z" ]; then echo "Daniel-PDF-Gal.zip not found - upload it to the repo"; exit 1; fi
           rm -rf /tmp/src && mkdir -p /tmp/src && unzip -q "$Z" -d /tmp/src
-          cd "$(dirname "$(find /tmp/src -name settings.gradle.kts | head -1)")"
+          P="$(dirname "$(find /tmp/src -name settings.gradle.kts | head -1)")"
+          if [ -d overrides ]; then cp -rv overrides/. "$P/"; fi
+          cd "$P"
           gradle assembleDebug --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Daniel-PDF-Gal.apk"
       - uses: actions/upload-artifact@v4
@@ -37,3 +39,4 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: Daniel-PDF-Gal build ${{ github.run_number }}
           files: Daniel-PDF-Gal.apk
+          make_latest: true
